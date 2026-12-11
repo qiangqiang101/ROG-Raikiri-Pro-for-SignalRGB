@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "RaikiriBridge (console log)": {
+      "commandName": "Project",
+      "commandLineArgs": "--console"
+    },
+    "RaikiriBridge (no window)": {
+      "commandName": "Project"
+    }
+  }
+}

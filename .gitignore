@@ -1,0 +1,6 @@
+.vs/
+bridge/bin/
+bridge/obj/
+bridge/publish/
+installer/bin/
+installer/obj/

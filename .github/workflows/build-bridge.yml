@@ -1,0 +1,91 @@
+name: Build bridge and installer
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to attach the zip to the release
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Work out version
+        id: version
+        run: |
+          if ("${{ github.event_name }}" -eq "release") {
+            # Tag "v1.2.3" -> "1.2.3"
+            $version = "${{ github.event.release.tag_name }}" -replace '^[vV]', ''
+            $label = $version
+          } else {
+            # Manual run: keep the project version, label the zip with the commit
+            $version = ""
+            $label = "dev-" + "${{ github.sha }}".Substring(0, 7)
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "label=$label" >> $env:GITHUB_OUTPUT
+
+      - name: Publish (NativeAOT)
+        run: |
+          $props = @()
+          if ("${{ steps.version.outputs.version }}") { $props += "-p:Version=${{ steps.version.outputs.version }}" }
+          dotnet publish bridge/RaikiriBridge.vbproj -c Release @props
+
+      - name: Build installer (MSI)
+        run: |
+          $props = @()
+          if ("${{ steps.version.outputs.version }}") { $props += "-p:Version=${{ steps.version.outputs.version }}" }
+          dotnet build installer/RaikiriBridge.Installer.wixproj -c Release @props
+
+      - name: Package
+        id: package
+        run: |
+          $name = "RaikiriBridge-${{ steps.version.outputs.label }}-win-x64"
+          $stage = Join-Path $env:RUNNER_TEMP $name
+          New-Item -ItemType Directory -Path $stage | Out-Null
+
+          # Flat layout: install.ps1 looks for the exe and plugin next to itself
+          Copy-Item bridge/publish/RaikiriBridge.exe $stage
+          Copy-Item plugin/ASUS_ROG_Raikiri_Pro.js, plugin/ASUS_ROG_Raikiri_Pro.qml $stage
+          Copy-Item scripts/install.ps1, scripts/uninstall.ps1 $stage
+          Copy-Item LICENSE, README.md $stage
+
+          $zip = Join-Path $env:RUNNER_TEMP "$name.zip"
+          Compress-Archive -Path "$stage/*" -DestinationPath $zip
+          $msi = Join-Path $env:RUNNER_TEMP "RaikiriBridge-Setup-${{ steps.version.outputs.label }}-x64.msi"
+          Copy-Item installer/bin/Release/RaikiriBridge-Setup.msi $msi
+
+          "name=$name" >> $env:GITHUB_OUTPUT
+          "msi=$msi" >> $env:GITHUB_OUTPUT
+          "zip=$zip" >> $env:GITHUB_OUTPUT
+          "stage=$stage" >> $env:GITHUB_OUTPUT
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: ${{ steps.package.outputs.stage }}
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RaikiriBridge-Setup-${{ steps.version.outputs.label }}-x64
+          path: ${{ steps.package.outputs.msi }}
+
+      - name: Attach to release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ steps.package.outputs.zip }}" "${{ steps.package.outputs.msi }}" --clobber
