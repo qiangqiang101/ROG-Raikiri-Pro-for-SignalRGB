@@ -20,25 +20,14 @@ The gamepad keeps working normally, and no driver changes are needed.
 
 ## Install
 
-**Installer:** download `RaikiriBridge-Setup-<version>-x64.msi` from the latest release and run it. It installs the bridge and registers and starts the logon task, like `install.ps1` below, but does not include the SignalRGB plugin: add it with the **Plugin** button below. Uninstall it from *Settings → Apps*.
+1. Download `RaikiriBridge-Setup-<version>-x64.msi` from the [latest release](https://github.com/qiangqiang101/ROG-Raikiri-Pro-for-SignalRGB/releases/latest) and run it. It installs the bridge and starts it now and every time you log on, with administrator rights.
+2. Add the plugin to SignalRGB:
 
-**Script:**
+   [![Click here to add this repo to SignalRGB](https://raw.githubusercontent.com/SRGBmods/QMK-Images/main/images/add-to-signalrgb.png)](https://go.signalrgb.com/app/addon/install?url=https://github.com/qiangqiang101/ROG-Raikiri-Pro-for-SignalRGB)
 
-1. Build the bridge (see below), or download a release zip.
-2. Open PowerShell **as administrator** and run:
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File scripts\install.ps1
-   ```
-   This copies `RaikiriBridge.exe` to `C:\Program Files\RaikiriBridge`, registers a scheduled task that starts it elevated when you log on (and starts it now), and copies the plugin into `Documents\WhirlwindFX\Plugins`.
-3. Restart SignalRGB. **ASUS ROG Raikiri Pro** appears as a device once the bridge reports the controller as connected.
+3. **ASUS ROG Raikiri Pro** appears as a device in SignalRGB once the bridge finds the controller.
 
-To remove everything, run `scripts\uninstall.ps1` the same way.
-
-**Plugin:**
-
-[![Click here to add this repo to SignalRGB](https://raw.githubusercontent.com/SRGBmods/QMK-Images/main/images/add-to-signalrgb.png)](https://go.signalrgb.com/app/addon/install?url=https://github.com/qiangqiang101/ROG-Raikiri-Pro-for-SignalRGB)
-
-Use this with the installer. If you used `install.ps1`, the plugin is already in `Documents\WhirlwindFX\Plugins`; adding it here as well would load it twice.
+To uninstall, remove **RaikiriBridge** in *Settings → Apps* and remove the plugin in SignalRGB.
 
 ## Notes
 
